@@ -290,13 +290,13 @@ Fetch the latest tickets with pagination support
 Search tickets using [Zendesk search syntax](https://support.zendesk.com/hc/en-us/articles/4408886879258). Under OAuth this needs the `read` scope; see [Choosing scopes](#choosing-scopes)
 
 - Input:
-  - `query` (string): Search query, e.g. `status:open organization:"Acme"` or `requester:jane@example.com created>2025-01-01`. `type:ticket` is added automatically
+  - `query` (string): Search query, e.g. `status:open organization:"Acme"` or `requester:jane@example.com created>2025-01-01`. `type:ticket` is added automatically. Filter on a custom field with `custom_field_<id>:<value>`, e.g. `custom_field_360015511059:TD*`
   - `page` (integer, optional): Page number (defaults to 1)
   - `per_page` (integer, optional): Number of tickets per page, max 100 (defaults to 25)
   - `sort_by` (string, optional): created_at, updated_at, priority, status or ticket_type (defaults to created_at)
   - `sort_order` (string, optional): asc or desc (defaults to desc)
 
-- Output: Matching tickets with the same fields as `get_tickets` (without description), plus `total_count` and pagination metadata. Zendesk returns at most 1000 results per query; narrow by date to reach older tickets
+- Output: Matching tickets with the same fields as `get_tickets` (without description), plus `tags` and non-empty `custom_fields` keyed by field name (e.g. `"Jira Issue": "TD-5389"`; a field whose name is shared by another gets its ID appended). Also returns `total_count` and pagination metadata. Zendesk returns at most 1000 results per query; narrow by date to reach older tickets
 
 ### get_ticket
 

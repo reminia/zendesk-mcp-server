@@ -345,3 +345,44 @@ def test_search_without_read_scope_says_how_to_fix_it(oauth_server):
     assert result[0].text.startswith("Error:")
     assert "`read` scope" in result[0].text
     assert len(responses.calls) == 1, "a scope failure must not trigger a token refresh"
+
+
+@responses.activate
+def test_search_returns_custom_fields_by_name(oauth_server):
+    responses.add(
+        responses.GET,
+        f"{API}/ticket_fields.json",
+        json={
+            "ticket_fields": [
+                {"id": 1, "title": "Jira Issue"},
+                {"id": 2, "title": "Jira Status"},
+                {"id": 3, "title": "Jira Status"},
+                {"id": 4, "title": "Escalated"},
+            ],
+            "next_page": None,
+        },
+    )
+    ticket = {
+        **TICKET_JSON,
+        "result_type": "ticket",
+        "custom_fields": [
+            {"id": 1, "value": "TD-5389"},
+            {"id": 2, "value": None},
+            {"id": 3, "value": "In Progress"},
+            {"id": 4, "value": False},
+            {"id": 99, "value": "orphan"},
+        ],
+    }
+    responses.add(responses.GET, f"{API}/search.json", json={"results": [ticket], "count": 1, "next_page": None})
+
+    for _ in range(2):
+        body = payload_of(call_tool(oauth_server, "search_tickets", {"query": "status:open"}))
+
+    assert body["tickets"][0]["tags"] == ["hardware"]
+    assert body["tickets"][0]["custom_fields"] == {
+        "Jira Issue": "TD-5389",
+        "Jira Status (3)": "In Progress",
+        "99": "orphan",
+    }
+    field_lookups = [c for c in responses.calls if "ticket_fields" in c.request.url]
+    assert len(field_lookups) == 1, "field names are fetched once per client"

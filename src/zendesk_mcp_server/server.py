@@ -206,6 +206,8 @@ async def handle_list_tools() -> list[types.Tool]:
                 "'status:open organization:\"Acme\"', 'requester:jane@example.com created>2025-01-01', "
                 "'tags:billing status<solved', or free text like 'login error'. "
                 "Returns at most 1000 results per query; narrow by date to see more. "
+                "Each ticket includes its tags and non-empty custom fields by name (e.g. 'Jira Issue'). "
+                "Filter on a custom field with custom_field_<id>:<value>. "
                 "Under OAuth this needs the `read` scope."
             ),
             inputSchema={

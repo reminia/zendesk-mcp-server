@@ -1,3 +1,5 @@
+from collections import Counter
+from functools import cached_property
 from typing import Dict, Any, List
 import json
 import urllib.request
@@ -370,6 +372,8 @@ class ZendeskClient:
                 'requester_id': t.get('requester_id'),
                 'assignee_id': t.get('assignee_id'),
                 'organization_id': t.get('organization_id'),
+                'tags': t.get('tags', []),
+                'custom_fields': self._named_custom_fields(t.get('custom_fields', [])),
             }
             for t in data.get('results', [])
             if t.get('result_type') == 'ticket'
@@ -383,6 +387,25 @@ class ZendeskClient:
             'has_more': data.get('next_page') is not None,
             'next_page': page + 1 if data.get('next_page') else None,
         }
+
+    @cached_property
+    def _ticket_field_names(self) -> Dict[int, str]:
+        """Ticket field id -> title, fetched once per client. Duplicate titles get the id appended."""
+        try:
+            fields = [(f.id, f.title) for f in self.client.ticket_fields()]
+        except Exception as e:
+            raise Exception(f"Failed to fetch ticket field names: {str(e)}")
+        counts = Counter(title for _, title in fields)
+        return {fid: title if counts[title] == 1 else f"{title} ({fid})" for fid, title in fields}
+
+    def _named_custom_fields(self, custom_fields: List[Dict[str, Any]]) -> Dict[str, Any]:
+        """Non-empty custom field values keyed by field title."""
+        # Unset fields come back as None, '' or [], and unticked checkboxes as False.
+        set_fields = [cf for cf in custom_fields if cf.get('value') not in (None, '', [], False)]
+        if not set_fields:
+            return {}
+        names = self._ticket_field_names
+        return {names.get(cf['id'], str(cf['id'])): cf['value'] for cf in set_fields}
 
     def get_all_articles(self) -> Dict[str, Any]:
         """
