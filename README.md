@@ -132,7 +132,7 @@ The default scopes cover every tool this server exposes:
 
 | Scope | Needed for |
 | --- | --- |
-| `tickets:read` | `get_ticket`, `get_tickets`, `get_ticket_comments` |
+| `tickets:read` | `get_ticket`, `get_tickets`, `search_tickets`, `get_ticket_comments` |
 | `tickets:write` | `create_ticket`, `update_ticket`, `create_ticket_comment` |
 | `ticket_attachments:read` | `get_ticket_attachment` |
 | `users:read` | requester and assignee details on tickets |
@@ -274,7 +274,20 @@ Fetch the latest tickets with pagination support
   - `sort_by` (string, optional): Field to sort by - created_at, updated_at, priority, or status (defaults to created_at)
   - `sort_order` (string, optional): Sort order - asc or desc (defaults to desc)
 
-- Output: Returns a list of tickets with essential fields including id, subject, status, priority, description, timestamps, and assignee information, along with pagination metadata
+- Output: Returns a list of tickets with essential fields including id, subject, status, priority, description, timestamps, assignee and organization IDs, along with pagination metadata
+
+### search_tickets
+
+Search tickets using [Zendesk search syntax](https://support.zendesk.com/hc/en-us/articles/4408886879258)
+
+- Input:
+  - `query` (string): Search query, e.g. `status:open organization:"Acme"` or `requester:jane@example.com created>2025-01-01`. `type:ticket` is added automatically
+  - `page` (integer, optional): Page number (defaults to 1)
+  - `per_page` (integer, optional): Number of tickets per page, max 100 (defaults to 25)
+  - `sort_by` (string, optional): created_at, updated_at, priority, status or ticket_type (defaults to created_at)
+  - `sort_order` (string, optional): asc or desc (defaults to desc)
+
+- Output: Matching tickets with the same fields as `get_tickets` (without description), plus `total_count` and pagination metadata. Zendesk returns at most 1000 results per query; narrow by date to reach older tickets
 
 ### get_ticket
 

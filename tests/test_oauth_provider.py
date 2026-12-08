@@ -338,3 +338,19 @@ class TestReactiveRetry:
         )
 
         assert client.session.hooks["response"] == []
+
+@responses.activate
+def test_search_tickets_retries_after_an_expired_token(settings, store):
+    """search_tickets goes through the session, so the 401 retry hook covers it."""
+    search_url = "https://example.zendesk.com/api/v2/search.json"
+    stored_tokens(store)
+    client = ZendeskClient(subdomain=SUBDOMAIN, auth=OAuthAuthProvider(settings, store=store))
+    responses.add(responses.GET, search_url, json=INVALID_TOKEN_BODY, status=401)
+    add_refresh_response()
+    responses.add(responses.GET, search_url, json={"results": [], "count": 0, "next_page": None})
+
+    result = client.search_tickets("status:open")
+
+    assert result["count"] == 0
+    attempts = [c.request for c in responses.calls if c.request.url.startswith(search_url)]
+    assert [a.headers["Authorization"] for a in attempts] == ["Bearer access-1", "Bearer access-2"]

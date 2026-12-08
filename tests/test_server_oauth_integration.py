@@ -272,7 +272,40 @@ def test_get_tickets_over_oauth(oauth_server, monkeypatch):
 
     assert body["count"] == 1
     assert body["tickets"][0]["id"] == 42
+    assert body["tickets"][0]["organization_id"] == 3
     assert captured["authorization"] == BEARER
+
+
+@responses.activate
+def test_search_tickets_over_oauth(oauth_server):
+    responses.add(
+        responses.GET,
+        f"{API}/search.json",
+        json={
+            "results": [{**TICKET_JSON, "result_type": "ticket"}, {"id": 5, "result_type": "user"}],
+            "count": 30,
+            "next_page": f"{API}/search.json?page=3",
+        },
+    )
+
+    body = payload_of(call_tool(
+        oauth_server, "search_tickets", {"query": 'status:open organization:"Zeiss"', "page": 2}
+    ))
+
+    assert [t["id"] for t in body["tickets"]] == [42]
+    assert body["tickets"][0]["organization_id"] == 3
+    assert body["total_count"] == 30
+    assert body["next_page"] == 3
+    sent = responses.calls[0].request
+    assert sent.params["query"] == 'type:ticket status:open organization:"Zeiss"'
+    assert sent.params["page"] == "2"
+    assert authorization_headers() == [BEARER]
+
+
+def test_search_tickets_requires_a_query(oauth_server):
+    result = call_tool(oauth_server, "search_tickets", {})
+
+    assert result[0].text.startswith("Error:")
 
 
 @responses.activate

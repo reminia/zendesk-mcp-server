@@ -296,7 +296,8 @@ class ZendeskClient:
                     'created_at': ticket.get('created_at'),
                     'updated_at': ticket.get('updated_at'),
                     'requester_id': ticket.get('requester_id'),
-                    'assignee_id': ticket.get('assignee_id')
+                    'assignee_id': ticket.get('assignee_id'),
+                    'organization_id': ticket.get('organization_id')
                 })
 
             return {
@@ -315,6 +316,69 @@ class ZendeskClient:
             raise Exception(f"Failed to get latest tickets: HTTP {e.code} - {e.reason}. {error_body}")
         except Exception as e:
             raise Exception(f"Failed to get latest tickets: {str(e)}")
+
+    def search_tickets(
+        self,
+        query: str,
+        page: int = 1,
+        per_page: int = 25,
+        sort_by: str = 'created_at',
+        sort_order: str = 'desc',
+    ) -> Dict[str, Any]:
+        """
+        Search tickets with the Zendesk search syntax, e.g.
+        'status:open organization:"Acme"'.
+
+        Goes through self.session so an expired OAuth token is refreshed and
+        the request retried. Zendesk returns at most 1000 results per query.
+        """
+        if 'type:ticket' not in query:
+            query = f'type:ticket {query}'
+        try:
+            response = self.session.get(
+                f"{self.base_url}/search.json",
+                params={
+                    'query': query,
+                    'page': page,
+                    'per_page': min(per_page, 100),
+                    'sort_by': sort_by,
+                    'sort_order': sort_order,
+                },
+                timeout=30,
+            )
+            response.raise_for_status()
+            data = response.json()
+        except _requests.HTTPError as e:
+            raise Exception(
+                f"Failed to search tickets: HTTP {e.response.status_code} - {e.response.reason}. {e.response.text}"
+            )
+        except Exception as e:
+            raise Exception(f"Failed to search tickets: {str(e)}")
+
+        tickets = [
+            {
+                'id': t.get('id'),
+                'subject': t.get('subject'),
+                'status': t.get('status'),
+                'priority': t.get('priority'),
+                'created_at': t.get('created_at'),
+                'updated_at': t.get('updated_at'),
+                'requester_id': t.get('requester_id'),
+                'assignee_id': t.get('assignee_id'),
+                'organization_id': t.get('organization_id'),
+            }
+            for t in data.get('results', [])
+            if t.get('result_type') == 'ticket'
+        ]
+        return {
+            'tickets': tickets,
+            'query': query,
+            'page': page,
+            'count': len(tickets),
+            'total_count': data.get('count', len(tickets)),
+            'has_more': data.get('next_page') is not None,
+            'next_page': page + 1 if data.get('next_page') else None,
+        }
 
     def get_all_articles(self) -> Dict[str, Any]:
         """

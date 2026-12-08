@@ -200,6 +200,45 @@ async def handle_list_tools() -> list[types.Tool]:
             }
         ),
         types.Tool(
+            name="search_tickets",
+            description=(
+                "Search tickets using Zendesk search syntax. Examples: "
+                "'status:open organization:\"Acme\"', 'requester:jane@example.com created>2025-01-01', "
+                "'tags:billing status<solved', or free text like 'login error'. "
+                "Returns at most 1000 results per query; narrow by date to see more."
+            ),
+            inputSchema={
+                "type": "object",
+                "properties": {
+                    "query": {
+                        "type": "string",
+                        "description": "Zendesk search query; type:ticket is added automatically"
+                    },
+                    "page": {
+                        "type": "integer",
+                        "description": "Page number",
+                        "default": 1
+                    },
+                    "per_page": {
+                        "type": "integer",
+                        "description": "Number of tickets per page (max 100)",
+                        "default": 25
+                    },
+                    "sort_by": {
+                        "type": "string",
+                        "description": "Field to sort by (created_at, updated_at, priority, status, ticket_type)",
+                        "default": "created_at"
+                    },
+                    "sort_order": {
+                        "type": "string",
+                        "description": "Sort order (asc or desc)",
+                        "default": "desc"
+                    }
+                },
+                "required": ["query"]
+            }
+        ),
+        types.Tool(
             name="get_ticket_comments",
             description="Retrieve all comments for a Zendesk ticket by its ID",
             inputSchema={
@@ -322,6 +361,21 @@ async def handle_call_tool(
             return [types.TextContent(
                 type="text",
                 text=json.dumps(tickets, indent=2)
+            )]
+
+        elif name == "search_tickets":
+            if not arguments or not arguments.get("query"):
+                raise ValueError("Missing required argument: query")
+            results = get_zendesk_client().search_tickets(
+                query=arguments["query"],
+                page=arguments.get("page", 1),
+                per_page=arguments.get("per_page", 25),
+                sort_by=arguments.get("sort_by", "created_at"),
+                sort_order=arguments.get("sort_order", "desc"),
+            )
+            return [types.TextContent(
+                type="text",
+                text=json.dumps(results, indent=2)
             )]
 
         elif name == "get_ticket_comments":
