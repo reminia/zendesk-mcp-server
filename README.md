@@ -128,15 +128,24 @@ telling the operator to re-run `zendesk-auth`.
 
 ### Choosing scopes
 
-The default scopes cover every tool this server exposes:
+The default scopes cover every tool this server exposes except `search_tickets`:
 
 | Scope | Needed for |
 | --- | --- |
-| `tickets:read` | `get_ticket`, `get_tickets`, `search_tickets`, `get_ticket_comments` |
+| `tickets:read` | `get_ticket`, `get_tickets`, `get_ticket_comments` |
 | `tickets:write` | `create_ticket`, `update_ticket`, `create_ticket_comment` |
 | `ticket_attachments:read` | `get_ticket_attachment` |
 | `users:read` | requester and assignee details on tickets |
 | `hc:read` | the `zendesk://knowledge-base` resource |
+
+`search_tickets` needs the broad `read` scope, which grants read access to
+everything in the account, so it is left out of the defaults. To opt in, add
+`read` to `ZENDESK_OAUTH_SCOPES` (and to the OAuth client's allowed scopes),
+then re-run `zendesk-auth`:
+
+```
+ZENDESK_OAUTH_SCOPES=read tickets:write ticket_attachments:read
+```
 
 Narrow them with `ZENDESK_OAUTH_SCOPES` if you do not need every tool — for
 read-only access, `tickets:read users:read hc:read`.
@@ -278,7 +287,7 @@ Fetch the latest tickets with pagination support
 
 ### search_tickets
 
-Search tickets using [Zendesk search syntax](https://support.zendesk.com/hc/en-us/articles/4408886879258)
+Search tickets using [Zendesk search syntax](https://support.zendesk.com/hc/en-us/articles/4408886879258). Under OAuth this needs the `read` scope; see [Choosing scopes](#choosing-scopes)
 
 - Input:
   - `query` (string): Search query, e.g. `status:open organization:"Acme"` or `requester:jane@example.com created>2025-01-01`. `type:ticket` is added automatically

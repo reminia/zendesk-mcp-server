@@ -334,3 +334,14 @@ def test_missing_tokens_tell_the_operator_to_bootstrap(oauth_server, tmp_path, m
     result = call_tool(oauth_server, "get_ticket", {"ticket_id": 42})
 
     assert "zendesk-auth" in result[0].text
+
+
+@responses.activate
+def test_search_without_read_scope_says_how_to_fix_it(oauth_server):
+    responses.add(responses.GET, f"{API}/search.json", json={"error": "Forbidden"}, status=403)
+
+    result = call_tool(oauth_server, "search_tickets", {"query": "status:open"})
+
+    assert result[0].text.startswith("Error:")
+    assert "`read` scope" in result[0].text
+    assert len(responses.calls) == 1, "a scope failure must not trigger a token refresh"

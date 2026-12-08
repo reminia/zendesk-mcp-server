@@ -205,7 +205,8 @@ async def handle_list_tools() -> list[types.Tool]:
                 "Search tickets using Zendesk search syntax. Examples: "
                 "'status:open organization:\"Acme\"', 'requester:jane@example.com created>2025-01-01', "
                 "'tags:billing status<solved', or free text like 'login error'. "
-                "Returns at most 1000 results per query; narrow by date to see more."
+                "Returns at most 1000 results per query; narrow by date to see more. "
+                "Under OAuth this needs the `read` scope."
             ),
             inputSchema={
                 "type": "object",

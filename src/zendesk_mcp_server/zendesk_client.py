@@ -349,8 +349,12 @@ class ZendeskClient:
             response.raise_for_status()
             data = response.json()
         except _requests.HTTPError as e:
+            hint = ""
+            if e.response.status_code == 403:
+                hint = (" Under OAuth, search needs the `read` scope: add it to "
+                        "ZENDESK_OAUTH_SCOPES and re-run zendesk-auth.")
             raise Exception(
-                f"Failed to search tickets: HTTP {e.response.status_code} - {e.response.reason}. {e.response.text}"
+                f"Failed to search tickets: HTTP {e.response.status_code} - {e.response.reason}. {e.response.text}{hint}"
             )
         except Exception as e:
             raise Exception(f"Failed to search tickets: {str(e)}")
